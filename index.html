@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>CoreBerry 10 Movies</title>
+    <style>
+        *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+        html,body{margin:0;background:#000;color:#fff;overflow-x:hidden}
+        body{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+        header{position:sticky;top:0;z-index:10;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:rgba(0,0,0,.92);backdrop-filter:blur(18px)}
+        .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+        .brand{display:flex;align-items:center;gap:11px;min-width:0}
+        .logo{width:54px;height:54px;border-radius:15px;object-fit:cover;flex:none;background:#111}
+        h1{margin:0;font-size:clamp(19px,5.4vw,24px);font-weight:900;white-space:nowrap}
+        h1 span{color:#e50914}
+        .sub{margin:2px 0 0;color:#999;font-size:12px;white-space:nowrap}
+        input,select,button{border:0;outline:0;border-radius:14px;padding:13px;background:#171717;color:#fff;font-size:16px}
+        .searchBtn{flex:none;width:48px;height:48px;border-radius:50%;background:#1c1c1c;display:grid;place-items:center;cursor:pointer;padding:0}
+        .searchBtn:active{transform:scale(.92);background:#e50914}
+        .searchBox{width:100%;border-radius:999px;padding:14px 18px;margin-top:12px;display:none;animation:up .3s ease}
+        .searchBox.show{display:block}
+        .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+        .chips::-webkit-scrollbar{display:none}
+        .chips button{white-space:nowrap;border-radius:999px;padding:9px 15px;background:#1c1c1c;cursor:pointer;font-size:14px}
+        .chips button.active{background:#e50914;font-weight:800}
+        .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px 10px;padding:16px}
+        @media(max-width:360px){.grid{grid-template-columns:repeat(2,1fr)}}
+        @media(min-width:700px){.grid{grid-template-columns:repeat(5,1fr)}}
+        .card{cursor:pointer;animation:up .5s ease both;min-width:0}
+        .card:active{transform:scale(.96)}
+        .card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;background:#1a1a1a;display:block}
+        .card b{display:block;font-size:13px;margin:8px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .card small{color:#999;font-size:11px;line-height:1.5;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .tag{color:#ffb3b8}
+        @keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+        .fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:#e50914;color:#fff;font-size:32px;z-index:20;cursor:pointer;padding:0;box-shadow:0 12px 30px rgba(229,9,20,.5)}
+        .sheetWrap{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:30;display:none;align-items:flex-end}
+        .sheetWrap.show{display:flex}
+        .sheet{background:#111;width:100%;max-height:92dvh;overflow:auto;border-radius:26px 26px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:up .35s ease}
+        .sheet img.poster{width:100%;aspect-ratio:16/11;object-fit:cover;object-position:top;border-radius:18px}
+        .sheet h2{margin:16px 0 6px}
+        .meta{color:#aaa;line-height:1.9}.meta b{color:#fff}
+        .sheet input,.sheet select,.sheet button{width:100%;margin:6px 0}
+        .primary{background:#e50914;font-weight:900;cursor:pointer}
+        .ghost{background:#222;cursor:pointer}
+        #preview{width:130px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;display:none;margin:8px auto}
+        .empty{grid-column:1/-1;text-align:center;color:#888;padding:60px 20px;line-height:1.7}
+        footer{text-align:center;color:#666;font-size:12px;padding:10px}
+        footer a{color:#e50914;text-decoration:none;font-weight:700}
+        #results{display:none;margin:8px 0}
+        .result{display:flex;gap:12px;align-items:center;background:#1a1a1a;border-radius:16px;padding:10px;margin:8px 0;cursor:pointer;text-align:left;width:100%}
+        .result:active{background:#e50914}
+        .result img{width:52px;height:74px;object-fit:cover;border-radius:10px;flex:none;background:#222}
+        .result b{display:block;font-size:15px;line-height:1.3}
+        .result small{color:#aaa;line-height:1.5}
+    </style>
+</head>
+<body>
+<header>
+    <div class="topbar">
+        <div class="brand">
+            <img src="logo.png" class="logo" alt="CoreBerry 10">
+            <div><h1>CORE<span>BERRY</span> 10</h1><p class="sub">Movies & Series • Latest first</p></div>
+        </div>
+        <button class="searchBtn" onclick="toggleSearch()" aria-label="Search">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+    </div>
+    <input id="search" class="searchBox" placeholder="Search name, genre, translator..." oninput="render()">
+</header>
+
+<div class="chips" id="chips"></div>
+<main class="grid" id="grid"></main>
+<footer>Powered by <a href="https://coreberry10.is-a.dev/" target="_blank">coreberry10.is-a.dev</a> • Designed by Tuzanesha</footer>
+<button class="fab" onclick="openAdd()">+</button>
+
+<div class="sheetWrap" id="addWrap" onclick="if(event.target===this)closeAll()"><div class="sheet">
+    <h2>Add Picture</h2>
+    <input id="name" placeholder="Type movie / series name">
+    <button class="primary" id="autoBtn" onclick="autoPoster()">✨ Search Everything</button>
+    <div id="results"></div>
+    <img id="preview"><input id="date" type="date">
+    <input id="genre" placeholder="Genre e.g. Action">
+    <select id="type"><option>Movie</option><option>Series</option><option>Animation</option><option>Documentary</option></select>
+    <input id="translator" placeholder="Translator e.g. VJ Junior">
+    <input id="url" placeholder="Picture link (auto-filled)">
+    <input id="file" type="file" accept="image/*" onchange="previewFile(this)">
+    <button class="primary" onclick="addMovie()">Display It</button>
+    <button class="ghost" onclick="closeAll()">Cancel</button>
+</div></div>
+
+<div class="sheetWrap" id="viewWrap" onclick="if(event.target===this)closeAll()"><div class="sheet">
+    <img class="poster" id="vImg"><h2 id="vName"></h2><div class="meta" id="vMeta"></div>
+    <button class="ghost" onclick="closeAll()">← Back</button>
+    <button class="ghost" style="color:#ff7070" onclick="deleteCurrent()">Delete</button>
+</div></div>
+
+<script>
+    let movies=JSON.parse(localStorage.getItem('cb_display')||'[]'),filter='All',current=null,found=[];
+    const $=id=>document.getElementById(id),save=()=>localStorage.setItem('cb_display',JSON.stringify(movies));
+    const niceDate=d=>d?new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+    function toggleSearch(){const s=$('search');s.classList.toggle('show');if(s.classList.contains('show'))s.focus();else{s.value='';render()}}
+    function openAdd(){$('addWrap').classList.add('show')}
+    function closeAll(){document.querySelectorAll('.sheetWrap').forEach(x=>x.classList.remove('show'))}
+    function previewFile(i){if(i.files[0]){$('preview').src=URL.createObjectURL(i.files[0]);$('preview').style.display='block'}}
+
+    async function autoPoster(){
+      const q=$('name').value.trim();
+      if(!q)return alert('Type name first');
+      $('autoBtn').textContent='⏳ Searching everywhere...';
+      $('results').style.display='none';found=[];
+      const get=u=>fetch(u).then(r=>r.json()).catch(()=>null);
+      const enc=encodeURIComponent(q);
+      try{
+        const [cineMov,cineTv,imdb,mov,tv,maze]=await Promise.all([
+          get('https://v3-cinemeta.strem.io/catalog/movie/top/search='+enc+'.json'),
+          get('https://v3-cinemeta.strem.io/catalog/series/top/search='+enc+'.json'),
+          get('https://api.imdbapi.dev/search/titles?query='+enc+'&limit=20'),
+          get('https://itunes.apple.com/search?country=US&media=movie&entity=movie&limit=10&term='+enc),
+          get('https://itunes.apple.com/search?country=US&media=tvShow&entity=tvSeason&limit=10&term='+enc),
+          get('https://api.tvmaze.com/search/shows?q='+enc)
+        ]);
+        (cineMov?.metas||[]).forEach(m=>found.push({name:m.name,date:m.released||(((m.releaseInfo||m.year||'')+'').slice(0,4)+'-01-01'),genre:(m.genres||m.genre||[]).join(', '),img:m.poster,type:'Movie'}));
+        (cineTv?.metas||[]).forEach(m=>found.push({name:m.name,date:m.released||(((m.releaseInfo||m.year||'')+'').slice(0,4)+'-01-01'),genre:(m.genres||m.genre||[]).join(', '),img:m.poster,type:'Series'}));
+        (imdb?.titles||imdb?.results||[]).forEach(m=>{
+          const y=m.startYear||m.year||'';
+          const rd=m.releaseDate&&m.releaseDate.year?m.releaseDate.year+'-'+String(m.releaseDate.month||1).padStart(2,'0')+'-'+String(m.releaseDate.day||1).padStart(2,'0'):(y?y+'-01-01':'');
+          found.push({name:m.primaryTitle||m.title,date:rd,genre:(m.genres||[]).join(', '),img:m.primaryImage?.url||m.image,type:(m.type||'').includes('TV')?'Series':'Movie'});
+        });
+        (mov?.results||[]).forEach(m=>found.push({name:m.trackName,date:m.releaseDate,genre:m.primaryGenreName||'',img:m.artworkUrl100.replace('100x100bb','600x600bb'),type:'Movie'}));
+        (tv?.results||[]).forEach(m=>found.push({name:m.collectionName||m.trackName,date:m.releaseDate,genre:m.primaryGenreName||'',img:(m.artworkUrl100||'').replace('100x100bb','600x600bb'),type:'Series'}));
+        (maze||[]).forEach(x=>{const s=x.show;if(s&&s.image)found.push({name:s.name,date:s.premiered,genre:(s.genres||[]).join(', '),img:s.image.original||s.image.medium,type:s.type==='Animation'?'Animation':'Series'})});
+
+        const seen=new Set(),ql=q.toLowerCase();
+        found=found.filter(m=>m.img&&m.name&&!seen.has((m.name+(m.date||'').slice(0,4)).toLowerCase())&&seen.add((m.name+(m.date||'').slice(0,4)).toLowerCase()));
+        found.sort((a,b)=>{
+          const score=m=>m.name.toLowerCase()===ql?0:m.name.toLowerCase().startsWith(ql)?1:m.name.toLowerCase().includes(ql)?2:3;
+          return score(a)-score(b)||(b.date||'').localeCompare(a.date||'');
+        });
+        found=found.slice(0,20);
+        if(!found.length)throw new Error('No result');
+        $('results').innerHTML='<p style="color:#aaa;margin:10px 2px">Tap the correct one ('+found.length+'):</p>'+found.map((m,i)=>`
+          <button class="result" onclick="pick(${i})">
+            <img src="${m.img}" onerror="this.style.display='none'">
+            <span><b>${m.name}</b><small>${(m.date||'').slice(0,4)} • ${m.type}<br>${m.genre||''}</small></span>
+          </button>`).join('');
+        $('results').style.display='block';
+        $('autoBtn').textContent='✅ Found '+found.length+' results';
+      }catch(e){
+        $('autoBtn').textContent='❌ Not found: '+e.message;
+      }
+      setTimeout(()=>$('autoBtn').textContent='✨ Search Everything',3000);
+    }
+
+    function pick(i){
+      const m=found[i];if(!m)return;
+      $('name').value=m.name;
+      $('date').value=(m.date||'').slice(0,10);
+      $('genre').value=m.genre||'';
+      $('type').value=m.type;
+      $('url').value=m.img;
+      $('preview').src=m.img;
+      $('preview').style.display='block';
+      $('results').style.display='none';
+      $('autoBtn').textContent='✅ Selected: '+m.name;
+    }
+
+    function addMovie(){const name=$('name').value.trim();if(!name)return alert('Enter name');
+    const data={name,date:$('date').value,genre:$('genre').value.trim()||'Movie',type:$('type').value,translator:$('translator').value.trim(),img:$('url').value.trim()};
+    const f=$('file').files[0],done=()=>{movies.unshift(data);save();render();closeAll();['name','date','genre','translator','url','file'].forEach(i=>$(i).value='');$('preview').style.display='none';$('results').style.display='none'};
+    if(f){const r=new FileReader();r.onload=e=>{data.img=e.target.result;done()};r.readAsDataURL(f)}else done()}
+
+    function openView(i){current=i;const m=movies[i];$('vImg').src=m.img;$('vName').textContent=m.name;
+    $('vMeta').innerHTML=`📅 Release Date: <b>${niceDate(m.date)||'-'}</b><br>🎭 Genre: <b>${m.genre}</b><br>🎬 Type: <b>${m.type}</b><br>🎙️ Translator: <b>${m.translator||'-'}</b>`;
+    $('viewWrap').classList.add('show')}
+
+    function deleteCurrent(){if(confirm('Delete this picture?')){movies.splice(current,1);save();render();closeAll()}}
+
+    function render(){const q=$('search').value.toLowerCase();
+    const filters=['All','Movie','Series','Animation',...new Set(movies.map(m=>m.genre))];
+    $('chips').innerHTML=[...new Set(filters)].map(f=>`<button class="${f===filter?'active':''}" onclick="filter='${f}';render()">${f}</button>`).join('');
+    let list=movies.filter(m=>filter==='All'||m.type===filter||m.genre===filter)
+    .filter(m=>(m.name+' '+m.genre+' '+m.type+' '+m.translator).toLowerCase().includes(q))
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    $('grid').innerHTML=list.length?list.map((m,i)=>`
+    <article class="card" style="animation-delay:${Math.min(i*.04,.4)}s" onclick="openView(${movies.indexOf(m)})">
+    <img loading="lazy" src="${m.img}" onerror="this.src='https://via.placeholder.com/300x450/161616/fff?text=No+Picture'">
+    <b>${m.name}</b><small>${niceDate(m.date)}</small><small class="tag">${m.genre} • ${m.type}</small>
+    <small>🎙️ ${m.translator||'No translator'}</small></article>`).join('')
+    :'<div class="empty">No pictures yet 😊<br>Tap the red <b>+</b> to display your first movie.</div>'}
+    render();
+</script>
+</body>
+</html>
